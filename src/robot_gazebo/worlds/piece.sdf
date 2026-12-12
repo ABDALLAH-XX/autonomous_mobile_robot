@@ -1,6 +1,14 @@
 <?xml version="1.0"?>
+<!--
+  Maison de 12 x 8 m : un couloir central (1,5 m de large) le long de l'axe x,
+  avec 3 pièces au nord (y > 0,75) et 3 pièces au sud (y < -0,75).
+  Portes de 1,0 m. Le robot apparaît à l'origine, au milieu du couloir.
+
+  Pièces nord : x de -6 à -2, de -2 à 2, de 2 à 6 (portes en x = -4, 0, 4)
+  Pièces sud  : mêmes limites en x (portes en x = -3,5 ; 0,5 ; 4,0)
+-->
 <sdf version="1.9">
-  <world name="piece">
+  <world name="maison">
     <physics name="pas" type="ignored">
       <max_step_size>0.004</max_step_size>
       <real_time_factor>1.0</real_time_factor>
@@ -23,34 +31,109 @@
     <model name="sol">
       <static>true</static>
       <link name="link">
-        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry></collision>
         <visual name="v">
-          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
           <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material>
         </visual>
       </link>
     </model>
 
-    <!-- Murs (pièce de 6 x 6 m) -->
-    <model name="mur_nord"><static>true</static><pose>0 3 0.25 0 0 0</pose><link name="l">
-      <collision name="c"><geometry><box><size>6 0.1 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>6 0.1 0.5</size></box></geometry></visual></link></model>
-    <model name="mur_sud"><static>true</static><pose>0 -3 0.25 0 0 0</pose><link name="l">
-      <collision name="c"><geometry><box><size>6 0.1 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>6 0.1 0.5</size></box></geometry></visual></link></model>
-    <model name="mur_est"><static>true</static><pose>3 0 0.25 0 0 0</pose><link name="l">
-      <collision name="c"><geometry><box><size>0.1 6 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>0.1 6 0.5</size></box></geometry></visual></link></model>
-    <model name="mur_ouest"><static>true</static><pose>-3 0 0.25 0 0 0</pose><link name="l">
-      <collision name="c"><geometry><box><size>0.1 6 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>0.1 6 0.5</size></box></geometry></visual></link></model>
+    <!-- Murs : extérieurs, côtés du couloir (avec portes) et cloisons entre pièces -->
+    <model name="murs">
+      <static>true</static>
+      <link name="link">
 
-    <!-- Obstacles -->
-    <model name="boite_1"><static>true</static><pose>1 1 0.25 0 0 0.3</pose><link name="l">
-      <collision name="c"><geometry><box><size>0.5 0.5 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>0.5 0.5 0.5</size></box></geometry></visual></link></model>
-    <model name="boite_2"><static>true</static><pose>-1.2 -0.8 0.25 0 0 0</pose><link name="l">
-      <collision name="c"><geometry><box><size>0.8 0.3 0.5</size></box></geometry></collision>
-      <visual name="v"><geometry><box><size>0.8 0.3 0.5</size></box></geometry></visual></link></model>
+        <!-- Murs extérieurs -->
+        <collision name="c_ext_nord"><pose>0 4 0.25 0 0 0</pose><geometry><box><size>12.1 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_ext_nord"><pose>0 4 0.25 0 0 0</pose><geometry><box><size>12.1 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_ext_sud"><pose>0 -4 0.25 0 0 0</pose><geometry><box><size>12.1 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_ext_sud"><pose>0 -4 0.25 0 0 0</pose><geometry><box><size>12.1 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_ext_est"><pose>6 0 0.25 0 0 0</pose><geometry><box><size>0.1 8.1 0.5</size></box></geometry></collision>
+        <visual name="v_ext_est"><pose>6 0 0.25 0 0 0</pose><geometry><box><size>0.1 8.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_ext_ouest"><pose>-6 0 0.25 0 0 0</pose><geometry><box><size>0.1 8.1 0.5</size></box></geometry></collision>
+        <visual name="v_ext_ouest"><pose>-6 0 0.25 0 0 0</pose><geometry><box><size>0.1 8.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+
+        <!-- Côté nord du couloir (y = 0,75) : portes en x = -4, 0 et 4 -->
+        <collision name="c_cn1"><pose>-5.25 0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cn1"><pose>-5.25 0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cn2"><pose>-2 0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cn2"><pose>-2 0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cn3"><pose>2 0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cn3"><pose>2 0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cn4"><pose>5.25 0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cn4"><pose>5.25 0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+
+        <!-- Côté sud du couloir (y = -0,75) : portes en x = -3,5 ; 0,5 et 4,0 -->
+        <collision name="c_cs1"><pose>-5 -0.75 0.25 0 0 0</pose><geometry><box><size>2.0 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cs1"><pose>-5 -0.75 0.25 0 0 0</pose><geometry><box><size>2.0 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cs2"><pose>-1.5 -0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cs2"><pose>-1.5 -0.75 0.25 0 0 0</pose><geometry><box><size>3.0 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cs3"><pose>2.25 -0.75 0.25 0 0 0</pose><geometry><box><size>2.5 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cs3"><pose>2.25 -0.75 0.25 0 0 0</pose><geometry><box><size>2.5 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cs4"><pose>5.25 -0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry></collision>
+        <visual name="v_cs4"><pose>5.25 -0.75 0.25 0 0 0</pose><geometry><box><size>1.5 0.1 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+
+        <!-- Cloisons entre les pièces (x = -2 et x = 2) -->
+        <collision name="c_cloison_n_ouest"><pose>-2 2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry></collision>
+        <visual name="v_cloison_n_ouest"><pose>-2 2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cloison_n_est"><pose>2 2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry></collision>
+        <visual name="v_cloison_n_est"><pose>2 2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cloison_s_ouest"><pose>-2 -2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry></collision>
+        <visual name="v_cloison_s_ouest"><pose>-2 -2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+        <collision name="c_cloison_s_est"><pose>2 -2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry></collision>
+        <visual name="v_cloison_s_est"><pose>2 -2.375 0.25 0 0 0</pose><geometry><box><size>0.1 3.25 0.5</size></box></geometry><material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+
+      </link>
+    </model>
+
+    <!-- Meubles : placés différemment dans chaque pièce pour que le SLAM
+         puisse distinguer les pièces entre elles -->
+    <model name="meubles">
+      <static>true</static>
+      <link name="link">
+
+        <!-- Pièce nord 1 -->
+        <collision name="c_armoire_n1"><pose>-5.6 2.4 0.4 0 0 0</pose><geometry><box><size>0.5 1.2 0.8</size></box></geometry></collision>
+        <visual name="v_armoire_n1"><pose>-5.6 2.4 0.4 0 0 0</pose><geometry><box><size>0.5 1.2 0.8</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_table_n1"><pose>-3 3.3 0.2 0 0 0</pose><geometry><box><size>1.0 0.6 0.4</size></box></geometry></collision>
+        <visual name="v_table_n1"><pose>-3 3.3 0.2 0 0 0</pose><geometry><box><size>1.0 0.6 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Pièce nord 2 -->
+        <collision name="c_pilier_n2"><pose>-1 2.4 0.25 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name="v_pilier_n2"><pose>-1 2.4 0.25 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>0.5</length></cylinder></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_bureau_n2"><pose>0.8 3.6 0.25 0 0 0</pose><geometry><box><size>1.2 0.5 0.5</size></box></geometry></collision>
+        <visual name="v_bureau_n2"><pose>0.8 3.6 0.25 0 0 0</pose><geometry><box><size>1.2 0.5 0.5</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Pièce nord 3 -->
+        <collision name="c_boite_n3"><pose>3 1.8 0.2 0 0 0.5</pose><geometry><box><size>0.4 0.4 0.4</size></box></geometry></collision>
+        <visual name="v_boite_n3"><pose>3 1.8 0.2 0 0 0.5</pose><geometry><box><size>0.4 0.4 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_canape_n3"><pose>5 3.5 0.2 0 0 0</pose><geometry><box><size>1.6 0.7 0.4</size></box></geometry></collision>
+        <visual name="v_canape_n3"><pose>5 3.5 0.2 0 0 0</pose><geometry><box><size>1.6 0.7 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Pièce sud 1 -->
+        <collision name="c_lit_s1"><pose>-5 -3.2 0.2 0 0 0</pose><geometry><box><size>1.4 0.9 0.4</size></box></geometry></collision>
+        <visual name="v_lit_s1"><pose>-5 -3.2 0.2 0 0 0</pose><geometry><box><size>1.4 0.9 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_coffre_s1"><pose>-2.5 -2.6 0.2 0 0 0</pose><geometry><box><size>0.5 0.5 0.4</size></box></geometry></collision>
+        <visual name="v_coffre_s1"><pose>-2.5 -2.6 0.2 0 0 0</pose><geometry><box><size>0.5 0.5 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Pièce sud 2 -->
+        <collision name="c_table_s2"><pose>-0.8 -2.8 0.2 0 0 0</pose><geometry><box><size>0.8 0.8 0.4</size></box></geometry></collision>
+        <visual name="v_table_s2"><pose>-0.8 -2.8 0.2 0 0 0</pose><geometry><box><size>0.8 0.8 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_etagere_s2"><pose>1.6 -2.6 0.35 0 0 0</pose><geometry><box><size>0.3 1.4 0.7</size></box></geometry></collision>
+        <visual name="v_etagere_s2"><pose>1.6 -2.6 0.35 0 0 0</pose><geometry><box><size>0.3 1.4 0.7</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Pièce sud 3 -->
+        <collision name="c_carton_s3"><pose>5.2 -2.2 0.25 0 0 0.4</pose><geometry><box><size>0.6 0.6 0.5</size></box></geometry></collision>
+        <visual name="v_carton_s3"><pose>5.2 -2.2 0.25 0 0 0.4</pose><geometry><box><size>0.6 0.6 0.5</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+        <collision name="c_carton2_s3"><pose>2.8 -3.4 0.2 0 0 0</pose><geometry><box><size>0.4 0.4 0.4</size></box></geometry></collision>
+        <visual name="v_carton2_s3"><pose>2.8 -3.4 0.2 0 0 0</pose><geometry><box><size>0.4 0.4 0.4</size></box></geometry><material><ambient>0.45 0.3 0.15 1</ambient><diffuse>0.45 0.3 0.15 1</diffuse></material></visual>
+
+        <!-- Couloir -->
+        <collision name="c_poubelle"><pose>-5.5 -0.45 0.2 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>0.4</length></cylinder></geometry></collision>
+        <visual name="v_poubelle"><pose>-5.5 -0.45 0.2 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>0.4</length></cylinder></geometry><material><ambient>0.2 0.4 0.2 1</ambient><diffuse>0.2 0.4 0.2 1</diffuse></material></visual>
+
+      </link>
+    </model>
   </world>
 </sdf>
