@@ -10,7 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(xacro REQUIRED)
 
 
-install(DIRECTORY urdf rviz launch DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY urdf meshes rviz launch DESTINATION share/${PROJECT_NAME})
 
 
 if(BUILD_TESTING)

@@ -1,127 +1,150 @@
 <?xml version="1.0"?>
-<robot name="mon_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<!--
+  Châssis Yahboom 2WD alu, moteurs 520 L-type, généré depuis le modèle IGES Yahboom.
+  Cotes extraites du CAD (mm) :
+    - roues : Ø 67, largeur 27,1, entraxe (centre à centre) 120,3
+    - axe des roues à 33,5 au-dessus du sol
+    - 2 roues folles à 116,4 devant l'axe, écartées de ±28
+    - plaque basse : dessus à 26,7 au-dessus de l'axe ; plaque haute : dessus à 68,7 au-dessus de l'axe
+    - encombrement : 228 x 148 x ~103 (hauteur depuis le sol)
+  Repère : base_link = milieu de l'axe des roues motrices, x vers les roues folles (avant),
+  y à gauche, z vers le haut. Meshes déjà en mètres et dans ce repère : pas de scale.
+  Si ton avant est du côté des roues motrices, ajoute rpy="0 0 ${pi}" au joint base_footprint -> base_link.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mon_robot">
 
-  <!-- Dimensions du châssis (fiche produit : 228 x 148 x 102 mm) -->
-  <xacro:property name="chassis_length" value="0.228"/>
-  <xacro:property name="chassis_width" value="0.148"/>
-  <xacro:property name="chassis_height" value="0.077"/>
-  <xacro:property name="chassis_z" value="0.031"/>
-  <xacro:property name="chassis_offset_x" value="0.03"/>
+  <xacro:property name="pkg" value="robot_description"/>
 
-  <!-- Roues : pneus de 65 mm. Entraxe et largeur à mesurer une fois le kit monté -->
-  <xacro:property name="wheel_radius" value="0.0325"/>
-  <xacro:property name="wheel_width" value="0.027"/>
-  <xacro:property name="wheel_separation" value="0.175"/>
+  <!-- Géométrie (m) -->
+  <xacro:property name="wheel_radius" value="0.0335"/>
+  <xacro:property name="wheel_width" value="0.0271"/>
+  <xacro:property name="wheel_separation" value="0.1203"/>
+  <xacro:property name="caster_x" value="0.1164"/>
+  <xacro:property name="caster_y" value="0.028"/>
+  <xacro:property name="caster_radius" value="0.008"/>
+  <xacro:property name="top_plate_z" value="0.0687"/>
 
-  <!-- Roues folles (positions estimées) -->
-  <xacro:property name="caster_radius" value="0.0125"/>
-  <xacro:property name="caster_x" value="0.10"/>
-  <xacro:property name="caster_y" value="0.04"/>
+  <!-- Masses : à remplacer par des pesées réelles -->
+  <xacro:property name="chassis_mass" value="0.9"/>
+  <xacro:property name="wheel_mass" value="0.06"/>
+  <xacro:property name="caster_mass" value="0.02"/>
 
-  <material name="gris"><color rgba="0.6 0.6 0.6 1"/></material>
-  <material name="noir"><color rgba="0.1 0.1 0.1 1"/></material>
-  <material name="bleu"><color rgba="0.2 0.3 0.8 1"/></material>
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0" iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+  <xacro:macro name="cyl_inertia" params="m r h">
+    <!-- cylindre d'axe y (après rotation de la roue) -->
+    <inertia ixx="${m*(3*r*r+h*h)/12}" ixy="0" ixz="0" iyy="${m*r*r/2}" iyz="0" izz="${m*(3*r*r+h*h)/12}"/>
+  </xacro:macro>
 
   <link name="base_footprint"/>
-
-  <link name="base_link">
-    <visual>
-      <origin xyz="${chassis_offset_x} 0 ${chassis_z}"/>
-      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
-      <material name="bleu"/>
-    </visual>
-    <collision>
-      <origin xyz="${chassis_offset_x} 0 ${chassis_z}"/>
-      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
-    </collision>
-    <inertial>
-      <origin xyz="${chassis_offset_x} 0 ${chassis_z}"/>
-      <mass value="1.3"/>
-      <inertia ixx="0.0030" ixy="0" ixz="0" iyy="0.0063" iyz="0" izz="0.0080"/>
-    </inertial>
-  </link>
 
   <joint name="base_footprint_joint" type="fixed">
     <parent link="base_footprint"/>
     <child link="base_link"/>
-    <origin xyz="0 0 ${wheel_radius}"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
   </joint>
 
-  <!-- Roues motrices -->
-  <xacro:macro name="wheel" params="name side">
-    <link name="${name}_wheel">
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://${pkg}/meshes/chassis.stl"/></geometry>
+      <material name="alu"><color rgba="0.55 0.62 0.72 1"/></material>
+    </visual>
+    <!-- Collision simplifiée : le bloc des deux plaques -->
+    <collision>
+      <origin xyz="0.0557 0 0.0353" rpy="0 0 0"/>
+      <geometry><box size="0.228 0.148 0.0668"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0557 0 0.02" rpy="0 0 0"/>
+      <mass value="${chassis_mass}"/>
+      <xacro:box_inertia m="${chassis_mass}" x="0.228" y="0.148" z="0.07"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="wheel" params="side reflect">
+    <link name="wheel_${side}_link">
       <visual>
-        <origin rpy="1.5708 0 0"/>
-        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
-        <material name="noir"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://${pkg}/meshes/wheel_${side}.stl"/></geometry>
+        <material name="rubber"><color rgba="0.15 0.15 0.15 1"/></material>
       </visual>
       <collision>
-        <origin rpy="1.5708 0 0"/>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
         <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
       </collision>
       <inertial>
-        <mass value="0.05"/>
-        <inertia ixx="0.000016" ixy="0" ixz="0" iyy="0.000026" iyz="0" izz="0.000016"/>
+        <mass value="${wheel_mass}"/>
+        <xacro:cyl_inertia m="${wheel_mass}" r="${wheel_radius}" h="${wheel_width}"/>
       </inertial>
     </link>
-    <joint name="${name}_wheel_joint" type="continuous">
+    <joint name="wheel_${side}_joint" type="continuous">
       <parent link="base_link"/>
-      <child link="${name}_wheel"/>
-      <origin xyz="0 ${side * wheel_separation / 2} 0"/>
+      <child link="wheel_${side}_link"/>
+      <origin xyz="0 ${reflect*wheel_separation/2} 0" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
     </joint>
-    <gazebo reference="${name}_wheel"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+    <gazebo reference="wheel_${side}_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
   </xacro:macro>
 
-  <xacro:wheel name="left" side="1"/>
-  <xacro:wheel name="right" side="-1"/>
+  <xacro:wheel side="left" reflect="1"/>
+  <xacro:wheel side="right" reflect="-1"/>
 
-  <!-- Deux roues folles à l'avant -->
-  <xacro:macro name="caster" params="name y">
-    <link name="${name}">
-      <visual>
-        <geometry><sphere radius="${caster_radius}"/></geometry>
-        <material name="gris"/>
-      </visual>
+  <!-- Roues folles : sphères sans frottement, posées au même niveau que les roues motrices
+       (dans le CAD elles descendent 0,8 mm plus bas ; on aligne pour ne pas soulever les roues). -->
+  <xacro:macro name="caster" params="side reflect">
+    <link name="caster_${side}_link">
       <collision>
         <geometry><sphere radius="${caster_radius}"/></geometry>
       </collision>
       <inertial>
-        <mass value="0.02"/>
-        <inertia ixx="0.000001" ixy="0" ixz="0" iyy="0.000001" iyz="0" izz="0.000001"/>
+        <mass value="${caster_mass}"/>
+        <inertia ixx="${2*caster_mass*caster_radius*caster_radius/5}" ixy="0" ixz="0"
+                 iyy="${2*caster_mass*caster_radius*caster_radius/5}" iyz="0"
+                 izz="${2*caster_mass*caster_radius*caster_radius/5}"/>
       </inertial>
     </link>
-    <joint name="${name}_joint" type="fixed">
+    <joint name="caster_${side}_joint" type="fixed">
       <parent link="base_link"/>
-      <child link="${name}"/>
-      <origin xyz="${caster_x} ${y} ${caster_radius - wheel_radius}"/>
+      <child link="caster_${side}_link"/>
+      <origin xyz="${caster_x} ${reflect*caster_y} ${-wheel_radius + caster_radius}" rpy="0 0 0"/>
     </joint>
-    <gazebo reference="${name}"><mu1>0.0</mu1><mu2>0.0</mu2></gazebo>
+    <gazebo reference="caster_${side}_link">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+    </gazebo>
   </xacro:macro>
 
-  <xacro:caster name="caster_left" y="${caster_y}"/>
-  <xacro:caster name="caster_right" y="${-caster_y}"/>
+  <xacro:caster side="left" reflect="1"/>
+  <xacro:caster side="right" reflect="-1"/>
 
-  <!-- Capteurs (positions provisoires sur le plateau supérieur) -->
+  <!-- RPLIDAR C1 : position provisoire au centre de la plaque haute.
+       Mesure la hauteur réelle du plan de balayage une fois le LiDAR monté et corrige z. -->
   <link name="laser_frame"/>
   <joint name="laser_joint" type="fixed">
     <parent link="base_link"/>
     <child link="laser_frame"/>
-    <origin xyz="0.04 0 0.10"/>
+    <origin xyz="0.0557 0 ${top_plate_z + 0.03}" rpy="0 0 0"/>
   </joint>
 
+  <!-- IMU MPU6500 : position provisoire, au centre de la plaque basse -->
   <link name="imu_link"/>
   <joint name="imu_joint" type="fixed">
     <parent link="base_link"/>
     <child link="imu_link"/>
-    <origin xyz="0 0 0.05"/>
+    <origin xyz="0.0557 0 0.0267" rpy="0 0 0"/>
   </joint>
 
-  <!-- Gazebo : conduite différentielle + états des articulations -->
+  <!-- Gazebo : conduite différentielle + états des articulations.
+       Pas de <tf_topic> : seul l'EKF publie odom -> base_footprint. -->
   <gazebo>
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
-      <left_joint>left_wheel_joint</left_joint>
-      <right_joint>right_wheel_joint</right_joint>
+      <left_joint>wheel_left_joint</left_joint>
+      <right_joint>wheel_right_joint</right_joint>
       <wheel_separation>${wheel_separation}</wheel_separation>
       <wheel_radius>${wheel_radius}</wheel_radius>
       <topic>cmd_vel</topic>

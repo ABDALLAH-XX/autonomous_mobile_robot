@@ -32,13 +32,14 @@ Je ne mets pas `source` directement dans `.bashrc` : ROS modifie des variables P
 ```
 autonomous_mobile_robot/
 ├── src/
-│   ├── robot_description/   modèle du robot (urdf/xacro), launch d'affichage
+│   ├── robot_description/   modèle du robot (urdf/xacro, meshes STL), launch d'affichage
 │   ├── robot_gazebo/        monde Gazebo, pont ROS/Gazebo, lancement de la simulation
-│   ├── robot_bringup/       lancements et configs : EKF, SLAM, Nav2, cartes
-│   └── mon_paquet/          premiers essais (talker/listener, caméra, détection)
+│   └── robot_bringup/       lancements et configs : EKF, SLAM, Nav2, cartes
 ├── build/  install/  log/   générés par colcon (ignorés par Git)
 └── README.md
 ```
+
+Les premiers essais (`mon_paquet` : talker/listener, caméra, détection) sont dans un workspace séparé, `~/Bureau/ros2_ws`.
 
 Dans `robot_bringup/` :
 
@@ -151,29 +152,49 @@ Arbre des transformations attendu : `map → odom → base_footprint → base_li
 - **Indentation Python** (`IndentationError` dans un launch) : 4 espaces partout, pas de tabulations.
 - **Environnement Python actif** : ROS s'installe et se lance hors venv. Pour PyTorch dans un nœud ROS : `source ~/venvs/ros_vision/bin/activate`, puis `python fichier.py` (pas `ros2 run`).
 - **Modification non prise en compte** : relancer entièrement le launch (Ctrl+C, `pkill -f "gz sim"`, relancer) et rouvrir RViz.
+- **Robot invisible dans Gazebo, visible dans RViz** : Gazebo ne trouve pas les meshes `package://robot_description/...`. Le `package.xml` de `robot_description` doit exporter `<gazebo_ros gazebo_model_path="${prefix}/../"/>` (lu par le launch de `ros_gz_sim` pour remplir `GZ_SIM_RESOURCE_PATH`), puis rebuild.
+- **Plaques en morceaux ou trouées dans Gazebo** : faces du mesh orientées à l'envers (Gazebo n'affiche que l'avant des faces) ou mesh trop simplifié. Les STL doivent être maillés sans réduction et en double face : voir « Modèle 3D » plus bas.
+- **FreeCAD (snap) figé à l'ouverture d'un fichier** : c'est la fenêtre de choix de fichier qui bloque (CPU à 0 %). Importer depuis la console Python (**Affichage → Panneaux → Console Python**) : `import Part; Part.insert('/chemin/fichier.IGS', App.ActiveDocument.Name)`.
 
-## Paramètres du robot (kit châssis 2 roues)
+## Paramètres du robot (châssis Yahboom alu 2WD)
 
-À mettre à jour dans `src/robot_description/urdf/mon_robot.urdf.xacro` (le nom exact du fichier est celui que charge `display.launch.py`).
+Dans `src/robot_description/urdf/robot.urdf.xacro`. Les cotes viennent du modèle CAD Yahboom (IGES).
 
 | Paramètre | Valeur | Statut |
 |---|---|---|
-| Châssis (L × l × h) | 228 × 148 × 102 mm | fiche produit |
-| Rayon des roues | 0,0325 m (pneu de 65 mm) | fiche produit |
+| Châssis (L × l × h) | 228 × 148 × 103 mm | CAD |
+| Rayon des roues (`wheel_radius`) | 0,0335 m (pneu de 67 mm) | CAD |
+| `wheel_width` | 0,0271 m | CAD |
+| `wheel_separation` (entraxe) | 0,1203 m | CAD |
+| Roues folles (`caster_x`, `caster_y`) | 0,1164 m devant l'axe, ±0,028 m | CAD, point de contact approché |
 | Moteurs | type L 520, 12 V, réduction 1:40, 300 tr/min | fiche produit |
 | Encodeur | Hall 11 lignes, soit 44 comptes/tour moteur en quadrature, 1 760 comptes/tour de roue | calculé |
-| `wheel_separation` (entraxe) | 0,175 m | **estimé, à mesurer sur le kit monté** |
-| `wheel_width` | 0,027 m | **estimé, à mesurer** |
-| Roues folles (position, rayon) | `caster_x`, `caster_y`, `caster_radius` | **estimés, à mesurer** |
+| Masses | châssis 0,9 kg, roue 0,06 kg | **estimées, à peser** |
 | Position du LiDAR et de l'IMU | dans le xacro | **provisoire** |
 
-La vitesse à vide annoncée (1,2 m/s) ne correspond pas à 300 tr/min avec une roue de 65 mm (environ 1,0 m/s) : à mesurer. En navigation, limiter à environ 0,3 m/s.
+Repère : `base_link` au milieu de l'axe des roues motrices, x vers les roues folles (avant), y à gauche, z vers le haut.
+
+La vitesse à vide annoncée (1,2 m/s) ne correspond pas à 300 tr/min avec une roue de 67 mm (environ 1,05 m/s) : à mesurer. En navigation, limiter à environ 0,3 m/s.
 
 Côté électrique : courant de blocage de 4 A par moteur, donc fusible et interrupteur général sur la batterie.
 
+## Modèle 3D (meshes)
+
+Les STL de `src/robot_description/meshes/` (châssis, roue gauche, roue droite) sont générés depuis le fichier IGES de Yahboom par `src/robot_description/scripts/iges_vers_stl.py`, avec FreeCAD sans interface :
+
+```bash
+cd ~/Bureau/autonomous_mobile_robot
+freecad.cmd src/robot_description/scripts/iges_vers_stl.py
+```
+
+Le script repère les pièces des roues motrices d'après leur position, place le modèle dans le repère `base_link` (le châssis centré sur le milieu de l'axe, chaque roue sur son propre centre), maille sans réduction (tolérance 0,1 mm) et écrit des STL en mètres, en double face. Pour tester sans écraser les meshes du paquet : `SORTIE_STL=$HOME/Bureau/cad/test freecad.cmd ...` (le dossier doit exister).
+
+Le xacro n'utilise les meshes que pour l'affichage. Les collisions sont des formes simples (boîte, cylindres, sphères).
+
 ## Suite prévue
 
-- [ ] Mesurer l'entraxe et les positions des roues folles sur le kit monté, mettre à jour le xacro
+- [ ] Mesurer sur le kit monté la hauteur du LiDAR et la position de l'IMU, mettre à jour le xacro
+- [ ] Peser le robot et mettre à jour les masses du xacro
 - [ ] Trouver le protocole de la carte MSPM0 (liaison avec le Pi 5, commande des moteurs, lecture des encodeurs)
 - [ ] Écrire le nœud ROS 2 du vrai robot : publie `/odom` et `/joint_states`, reçoit `/cmd_vel`
 - [ ] Brancher le vrai LiDAR et l'IMU, adapter `robot_bringup` avec un argument `use_sim`
