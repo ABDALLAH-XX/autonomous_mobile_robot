@@ -17,7 +17,9 @@ def generate_launch_description():
                name='ekf_filter_node', output='screen',
                parameters=[os.path.join(bringup, 'config', 'ekf.yaml')])
 
+    # Affiche directement le modèle du robot, la carte et le scan (voir rviz/slam.rviz)
     rviz = Node(package='rviz2', executable='rviz2',
+                arguments=['-d', os.path.join(bringup, 'rviz', 'slam.rviz')],
                 parameters=[{'use_sim_time': True}])
 
     slam = IncludeLaunchDescription(

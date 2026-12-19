@@ -51,6 +51,7 @@ Dans `robot_bringup/` :
 | `config/slam.yaml` | paramètres de `slam_toolbox` |
 | `config/nav2_params.yaml` | paramètres de Nav2 |
 | `maps/` | cartes enregistrées (`piece.yaml`, `piece.pgm`) |
+| `rviz/slam.rviz` | configuration RViz chargée par `sim.launch.py` |
 
 ## Installation (une seule fois)
 
@@ -101,7 +102,7 @@ Dans un autre terminal, conduire le robot au clavier (garder cette fenêtre au p
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
 
-Dans RViz : **Fixed Frame** = `map`, ajouter **Map** (`/map`) et **LaserScan** (`/scan`). Avancer lentement.
+RViz s'ouvre avec la configuration `robot_bringup/rviz/slam.rviz` : vue de dessus dans le repère `map`, avec le modèle du robot (`/robot_description`), la carte (`/map`) et le scan (`/scan`). Pour la modifier : changer l'affichage dans RViz, puis **File → Save Config As** vers `src/robot_bringup/rviz/slam.rviz`. Avancer lentement.
 
 Enregistrer la carte (quand elle est complète) :
 
@@ -151,9 +152,11 @@ Arbre des transformations attendu : `map → odom → base_footprint → base_li
 - **`display.launch.py` pendant la simulation** : il démarre un second `robot_state_publisher` et un `joint_state_publisher_gui` qui entrent en conflit avec Gazebo. L'utiliser seulement pour vérifier le modèle seul.
 - **Indentation Python** (`IndentationError` dans un launch) : 4 espaces partout, pas de tabulations.
 - **Environnement Python actif** : ROS s'installe et se lance hors venv. Pour PyTorch dans un nœud ROS : `source ~/venvs/ros_vision/bin/activate`, puis `python fichier.py` (pas `ros2 run`).
-- **Modification non prise en compte** : relancer entièrement le launch (Ctrl+C, `pkill -f "gz sim"`, relancer) et rouvrir RViz.
+- **Modification non prise en compte** : relancer entièrement le launch (Ctrl+C, `pkill -f "gz sim"; pkill -f gz-sim-main`, relancer) et rouvrir RViz.
+- **Serveur Gazebo resté actif** : `pkill -f "gz sim"` ne suffit pas toujours, car le serveur de simulation tourne sous le nom `gz-sim-main`. Un serveur oublié continue de publier sur les mêmes topics (`/odom`, `/scan`, `/imu`…) et fausse tout ce qui suit. Toujours ajouter `pkill -f gz-sim-main`, et vérifier avec `pgrep -af gz-sim-main` qu'il ne reste rien.
 - **Robot invisible dans Gazebo, visible dans RViz** : Gazebo ne trouve pas les meshes `package://robot_description/...`. Le `package.xml` de `robot_description` doit exporter `<gazebo_ros gazebo_model_path="${prefix}/../"/>` (lu par le launch de `ros_gz_sim` pour remplir `GZ_SIM_RESOURCE_PATH`), puis rebuild.
 - **Plaques en morceaux ou trouées dans Gazebo** : faces du mesh orientées à l'envers (Gazebo n'affiche que l'avant des faces) ou mesh trop simplifié. Les STL doivent être maillés sans réduction et en double face : voir « Modèle 3D » plus bas.
+- **Carte tournée ou murs dédoublés en simulation** : les roues patinent dans Gazebo et l'odométrie (calculée à partir de la rotation des roues) ne le voit pas. Avec une collision de roue en cylindre, le robot ne parcourait que 0,53 m pour 2 m commandés et 1176° pour 4 tours. Solution : collision de roue en **sphère** de même rayon dans le xacro. Pour vérifier, comparer le lacet de `ros2 run tf2_ros tf2_echo odom base_footprint` à l'orientation réelle dans Gazebo après quelques tours sur place.
 - **FreeCAD (snap) figé à l'ouverture d'un fichier** : c'est la fenêtre de choix de fichier qui bloque (CPU à 0 %). Importer depuis la console Python (**Affichage → Panneaux → Console Python**) : `import Part; Part.insert('/chemin/fichier.IGS', App.ActiveDocument.Name)`.
 
 ## Paramètres du robot (châssis Yahboom alu 2WD)

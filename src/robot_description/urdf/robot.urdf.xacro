@@ -70,9 +70,12 @@
         <geometry><mesh filename="package://${pkg}/meshes/wheel_${side}.stl"/></geometry>
         <material name="rubber"><color rgba="0.15 0.15 0.15 1"/></material>
       </visual>
+      <!-- Collision en sphère et non en cylindre : dans Gazebo, le contact cylindre/sol de
+           ces petites roues légères patine (mesuré : 0,53 m parcourus pour 2 m commandés,
+           1176° pour 1440°), ce qui fausse l'odométrie et déforme la carte du SLAM.
+           Avec une sphère de même rayon, aucun patinage. L'inertie reste celle d'un cylindre. -->
       <collision>
-        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
-        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <geometry><sphere radius="${wheel_radius}"/></geometry>
       </collision>
       <inertial>
         <mass value="${wheel_mass}"/>
@@ -156,7 +159,10 @@
     <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher"/>
   </gazebo>
 
-  <!-- LiDAR -->
+  <!-- LiDAR RPLIDAR C1 (fiche Slamtec) : 10 Hz typique, 5 kHz d'échantillonnage soit 500 points
+       par tour (0,72°), portée 0,05 à 12 m (cible blanche ; 6 m sur cible noire),
+       précision ±30 mm, résolution 15 mm.
+       max_angle = pi - 0,72° pour ne pas mesurer deux fois la même direction. -->
   <gazebo reference="laser_frame">
     <sensor name="lidar" type="gpu_lidar">
       <always_on>true</always_on>
@@ -166,11 +172,17 @@
       <lidar>
         <scan>
           <horizontal>
-            <samples>360</samples><resolution>1</resolution>
-            <min_angle>-3.14159</min_angle><max_angle>3.14159</max_angle>
+            <samples>500</samples><resolution>1</resolution>
+            <min_angle>-3.14159</min_angle><max_angle>3.12903</max_angle>
           </horizontal>
         </scan>
-        <range><min>0.12</min><max>12.0</max><resolution>0.01</resolution></range>
+        <range><min>0.05</min><max>12.0</max><resolution>0.015</resolution></range>
+        <!-- Bruit gaussien : écart type de 15 mm, soit ±30 mm à deux écarts types -->
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.015</stddev>
+        </noise>
       </lidar>
     </sensor>
   </gazebo>

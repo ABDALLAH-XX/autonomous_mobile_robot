@@ -37,7 +37,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ros2 run nav2_map_server map_saver_cli -f ~/Bureau/autonomous_mobile_robot/src/robot_bringup/maps/piece
 ```
 
-After changes, fully restart: Ctrl+C, `pkill -f "gz sim"`, relaunch.
+After changes, fully restart: Ctrl+C, `pkill -f "gz sim"; pkill -f gz-sim-main`, relaunch. The simulation server runs as `gz-sim-main`, which `pkill -f "gz sim"` does not always catch; a leftover server keeps publishing on the same topics and corrupts measurements (check with `pgrep -af gz-sim-main`).
 
 ## Architecture
 

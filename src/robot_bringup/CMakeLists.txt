@@ -10,7 +10,7 @@ find_package(ament_cmake REQUIRED)
 find_package(xacro REQUIRED)
 
 
-install(DIRECTORY launch config maps DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch config maps rviz DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

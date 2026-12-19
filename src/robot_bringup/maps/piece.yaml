@@ -1,7 +1,7 @@
 image: piece.pgm
 mode: trinary
 resolution: 0.050
-origin: [-2.981, -2.994, 0]
+origin: [-4.044, -4.016, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.196
